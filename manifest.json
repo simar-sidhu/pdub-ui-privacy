@@ -1,0 +1,20 @@
+﻿{
+  "manifest_version": 3,
+  "name": "[UNOFFICIAL] Jason PDubFantasy UI",
+  "version": "0.2.0",
+  "description": "Restyles the PdubFantasy frontend. Runs only on pdubfantasy.com, contacts only pdub's API. Created through Claude Code.",
+  "minimum_chrome_version": "110",
+  "permissions": [],
+  "content_scripts": [
+    {
+      "matches": ["https://pdubfantasy.com/*", "https://www.pdubfantasy.com/*"],
+      "css": ["theme.css"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}

@@ -1,0 +1,244 @@
+﻿/* PdubFantasy Custom UI - dark + teal.
+   The site is themed through CSS variables, so we override those (see :root in the site's CSS). */
+html.pf-custom, :root {
+  /* base background (was --dark-purple #180157) */
+  --dark-purple: #0a0f12;
+  --pwhl-bg-overlay: #0a0f12;
+
+  /* brand accents: violet/purple -> teal */
+  --violet: #0d9488;
+  --purple-500: #14b8a6;
+  --lavender: #5eead4;
+  --text-lavender: #99f6e4;
+
+  /* pink accent -> teal (also drives borders, hovers, active states) */
+  --pink: #2dd4bf;
+  --light-pink: #5eead4;
+  --pink-accent: #2dd4bf;
+  --pink-cta: #14b8a6;
+  --pink-bg: rgba(45, 212, 191, .08);
+  --pink-border: rgba(45, 212, 191, .25);
+  --pink-border-strong: rgba(45, 212, 191, .3);
+  --pink-border-active: rgba(45, 212, 191, .5);
+  --pink-hover: rgba(45, 212, 191, .15);
+  --pink-active: rgba(45, 212, 191, .25);
+  --pink-card-active: rgba(45, 212, 191, .12);
+  --shadow-pink: 0 8px 24px rgba(45, 212, 191, .18);
+  --cta-text-color: #04201c;
+
+  /* panels, popovers, modals */
+  --pwhl-popover-bg: #131b20;
+  --pwhl-modal-row-bg: #19242a;
+  --panel-fixed: rgba(12, 18, 22, .97);
+
+  /* charts */
+  --chart-surface: #131b20;
+  --chart-cat-1: #14b8a6;
+  --chart-cat-2: #fb7185;
+  --chart-other: #8aa3a8;
+  --chart-seq-ink-dark: #04201c;
+  --chart-delta-up: #2dd4bf;
+  --chart-delta-down: #fb923c;
+  --chart-seq-1: #134e4a;
+  --chart-seq-2: #0f766e;
+  --chart-seq-3: #0d9488;
+  --chart-seq-4: #14b8a6;
+  --chart-seq-5: #5eead4;
+  --chart-seq-6: #99f6e4;
+}
+
+/* Hardcoded purple fallbacks the variables don't reach */
+body { background: var(--dark-purple) !important; }
+
+/* The site's league nav is replaced by our 4-slot bar (its links stay in the DOM, just hidden). */
+.pf-hide-lnav { display: none !important; }
+
+/* ---- League page bar ---- */
+#pf-bar {
+  position: sticky; top: var(--sticky-top, 64px); z-index: 110;
+  display: flex; justify-content: center; gap: 6px; padding: 10px 12px;
+  background: var(--dark-purple); border-bottom: 1px solid rgba(255,255,255,.08);
+  font-family: Manrope, system-ui, sans-serif;
+}
+.pf-tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 22px; border-radius: 10px; cursor: pointer;
+  font-size: .9rem; font-weight: 700; text-decoration: none !important;
+  color: rgba(255,255,255,.6) !important; border: 1px solid transparent;
+  transition: color .15s, background .15s, border-color .15s;
+}
+.pf-tab:hover { color: #fff !important; background: rgba(255,255,255,.06); }
+.pf-tab.active {
+  color: #04201c !important; background: #14b8a6; border-color: #2dd4bf;
+}
+.pf-tab-disabled { opacity: .35; cursor: not-allowed; pointer-events: none; }
+
+/* ---- Dropdown menu ---- */
+#pf-menu {
+  position: fixed; top: 54px; right: 14px; z-index: 2147483647;
+  font-family: Manrope, system-ui, sans-serif;
+}
+#pf-menu-btn {
+  background: #14b8a6; color: #04201c; border: 0; cursor: pointer;
+  padding: 8px 14px; font-weight: 800; font-size: 0.85rem;
+  border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.45);
+}
+#pf-menu-btn:hover { background: #2dd4bf; }
+#pf-menu-list {
+  display: none; position: absolute; right: 0; top: calc(100% + 6px);
+  min-width: 230px; max-height: 75vh; overflow-y: auto;
+  background: #131b20; border: 1px solid rgba(255,255,255,.1);
+  border-radius: 12px; padding: 6px; box-shadow: 0 8px 28px rgba(0,0,0,.6);
+}
+#pf-menu.open #pf-menu-list { display: block; }
+.pf-group {
+  padding: 8px 10px 4px; font-size: 0.68rem; letter-spacing: .08em;
+  text-transform: uppercase; color: rgba(255,255,255,.5);
+}
+.pf-item {
+  display: block; padding: 8px 10px; border-radius: 7px; cursor: pointer;
+  color: #e6eef0 !important; text-decoration: none !important; font-size: 0.88rem;
+}
+.pf-item:hover { background: rgba(255,255,255,.07); color: #5eead4 !important; }
+.pf-item.active { color: #2dd4bf !important; font-weight: 700; }
+
+
+/* ---- Chip row ("Private, 26-27, Draft League, ...") removed on all pages ---- */
+.pwhl-league-chips,
+.pdub-chip-strip { display: none !important; }
+
+/* ---- Matchup page ---- */
+/* Remove the "Games now" strip */
+.matchup-games,
+[data-testid="matchup-games-now"] { display: none !important; }
+
+/* Blinking red outline around any player whose game is live */
+.matchup-cell.is-live {
+  outline: 2px solid #ff3b3b;
+  outline-offset: -2px;
+  border-radius: 10px;
+  animation: pf-live-blink 1.1s ease-in-out infinite;
+}
+@keyframes pf-live-blink {
+  0%, 100% { outline-color: #ff3b3b; box-shadow: 0 0 10px rgba(255, 59, 59, .55); }
+  50%      { outline-color: rgba(255, 59, 59, 0); box-shadow: 0 0 0 rgba(255, 59, 59, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .matchup-cell.is-live { animation: none; }
+}
+
+
+/* ---- Team page ---- */
+/* No free agents here (reserved for a later page). It is hidden, not removed, so the site still works. */
+html.pf-page-team [data-testid="player-list-card"] { display: none !important; }
+
+/* Center the lineup column on wide screens */
+html.pf-page-team [data-slot-key] { max-width: 980px; margin-left: auto; margin-right: auto; }
+
+/* Bench projection chips use the same style */
+/* Season stats chip beside each player */
+html.pf-page-team [data-slot-key] [data-testid="lineup-player-name-cell"] { flex-wrap: wrap; align-items: center; }
+.pf-stats {
+  flex-basis: 100%; margin: 2px 0 0; text-align: left; white-space: nowrap;
+  font-size: .72rem; font-weight: 600; color: rgba(255,255,255,.6);
+}
+.pf-stats b { color: #2dd4bf; font-weight: 800; }
+.pf-stats-loading { opacity: .4; }
+
+
+/* ---- Matchup: expected points + win bar ---- */
+/* Projected value replaces the 0.0 (original stays in the DOM, hidden) */
+.matchup-cell[data-pf-proj] [data-testid="matchup-points"] { display: none !important; }
+.pf-xp {
+  font-weight: 700; font-style: italic; color: rgba(255,255,255,.65);
+  font-variant-numeric: tabular-nums; cursor: help;
+}
+
+#pf-winbar {
+  margin: 12px 0; padding: 14px 18px; border-radius: 14px;
+  background: var(--surface-card, rgba(255,255,255,.04));
+  border: 1px solid var(--surface-border, rgba(255,255,255,.08));
+  font-family: Manrope, system-ui, sans-serif;
+}
+.pf-wb-title {
+  font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: rgba(255,255,255,.55); margin-bottom: 8px; text-align: center;
+}
+.pf-wb-row { display: flex; align-items: center; gap: 12px; }
+.pf-wb-pct { font-size: 1.35rem; font-weight: 800; min-width: 3.4ch; font-variant-numeric: tabular-nums; }
+.pf-wb-pct.pf-opp { text-align: right; }
+.pf-me { color: #2dd4bf; }
+.pf-opp { color: #fb7185; }
+.pf-wb-track { flex: 1; height: 14px; border-radius: 999px; overflow: hidden; background: #fb7185; }
+.pf-wb-fill {
+  height: 100%; background: linear-gradient(90deg, #0d9488, #2dd4bf);
+  border-radius: 999px 0 0 999px; transition: width .6s cubic-bezier(.2,.8,.2,1);
+}
+.pf-wb-sub { margin-top: 8px; text-align: center; font-size: .8rem; color: rgba(255,255,255,.65); }
+
+.pf-wb-cols { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: .9rem; }
+.pf-wb-cols > div:last-child { text-align: right; }
+.pf-wb-detail { display: block; font-size: .72rem; color: rgba(255,255,255,.5); margin-top: 2px; font-weight: 500; }
+
+/* ---- Transactions page: Free Agents (left) + Trade panel (right) ---- */
+.pf-tx-hide { display: none !important; }
+.pf-tx-grid { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start;
+  width: 100% !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; padding-left: 16px !important; padding-right: 16px !important; box-sizing: border-box; }
+.pf-tx-grid > * { min-width: 0; }
+.pf-tx-grid > * { grid-column: 1 / -1; }
+.pf-tx-grid > [data-testid="player-list-card"] { grid-column: 1; grid-row: 2; margin: 0 !important; max-width: none !important; width: auto !important; }
+.pf-tx-grid > #pf-trade { grid-column: 2; grid-row: 2; }
+@media (max-width: 1000px) { .pf-tx-grid { grid-template-columns: minmax(0, 1fr); padding-left: 12px !important; }
+  .pf-tx-grid > [data-testid="player-list-card"], .pf-tx-grid > #pf-trade { grid-column: 1; grid-row: auto; } }
+
+
+#pf-trade { border-radius: 14px; overflow: hidden; border: 1px solid var(--surface-border, rgba(255,255,255,.08)); background: var(--dark-purple); color: #e6eef0; font-family: Manrope, system-ui, sans-serif; padding: 0; }
+#pf-trade iframe { display: block; width: 100%; height: 85vh; min-height: 640px; border: 0; background: var(--dark-purple); }
+
+/* Transactions page: drop the "Plan ahead" strip and the team/roster panel that belong to the Team page */
+html.pf-page-tx [data-testid="lineup-plan-strip"],
+html.pf-page-tx [data-testid="roster-card"],
+html.pf-page-tx [data-testid="roster-owner-header"] { display: none !important; }
+
+/* Inside the trade frame: just the trade content, no site chrome */
+html.pf-frame .pwhl-navbar,
+html.pf-frame .lnav-stack,
+html.pf-frame .pwhl-league-chips,
+html.pf-frame .pdub-chip-strip,
+html.pf-frame footer,
+html.pf-frame #pf-menu,
+html.pf-frame #pf-bar { display: none !important; }
+
+/* ---- Sitewide leftovers the variables don't reach (hardcoded purples in the site CSS) ---- */
+.pwhl-table-header-scroll { background: var(--dark-purple) !important; --pwhl-sticky-base: #0a0f12 !important; }
+.pwhl-table-scroll-wrapper { --pwhl-sticky-base: #0f171b !important; }
+.pwhl-bottom-nav.pwhl-bottom-nav--menu { background-color: #131b20 !important; }
+.pwhl-bottom-nav-btn, .pwhl-bottom-nav-btn i, .pwhl-bottom-nav-btn svg { color: #99f6e4 !important; fill: #99f6e4 !important; }
+.rl-tag { background: rgba(45,212,191,.12) !important; border-color: rgba(45,212,191,.3) !important; }
+.pwhl-compare-mobile:hover { color: #2dd4bf !important; }
+.pwhl-loader-center { background: linear-gradient(135deg, rgba(45,212,191,.3), rgba(13,148,136,.3)) !important; box-shadow: 0 0 20px rgba(45,212,191,.5), 0 0 40px rgba(45,212,191,.3) !important; }
+html, body, #root { background-color: #0a0f12; }
+::selection { background: rgba(45,212,191,.35); }
+
+
+/* Transactions: remove width caps on every ancestor so the page uses the full width */
+.pf-tx-wide { display: block !important; max-width: none !important; width: 100% !important; min-width: 0 !important; flex: 1 1 100% !important; float: none !important; box-sizing: border-box; }
+/* leftover empty side columns next to the grid take no room */
+.pf-tx-wide > :not(.pf-tx-wide):not(.pf-tx-grid):empty { display: none !important; }
+
+
+
+
+
+/* ---- Team page: center the whole lineup block ---- */
+.pf-team-hide { display: none !important; }
+.pf-team-center { display: flex !important; flex-direction: column !important; align-items: center !important; }
+.pf-team-center > * { width: 100% !important; max-width: 1100px !important; margin-left: auto !important; margin-right: auto !important; flex: 0 0 auto !important; box-sizing: border-box; }
+
+/* ---- League page sub-menu ---- */
+#pf-sub { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px 12px 4px; font-family: Manrope, system-ui, sans-serif; }
+.pf-subtab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  font-size: .8rem; font-weight: 700; text-decoration: none !important; color: rgba(255,255,255,.65) !important;
+  border: 1px solid rgba(255,255,255,.12); transition: color .15s, background .15s, border-color .15s; }
+.pf-subtab:hover { color: #fff !important; background: rgba(255,255,255,.06); }
+.pf-subtab.active { color: #04201c !important; background: #5eead4; border-color: #5eead4; }
