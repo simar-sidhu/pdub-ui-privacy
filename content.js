@@ -1,5 +1,4 @@
 ﻿// PdubFantasy Custom UI
-//  - Global "Menu" dropdown of site links (all pages).
 //  - Inside a league (/fantasy/leagues/<id>...): the site's league nav (.lnav-stack) is hidden and
 //    replaced with a 4-slot bar: Team, Matchup, plus two slots reserved for later.
 //  - Entering a league lands on the Team page.
@@ -55,7 +54,7 @@ const LEAGUE_PAGE_RE = /^\/fantasy\/leagues\/\d+(\/(schedule|stats|leaderboard|p
 // Sub-menu of the League page: [label, icon, path from the league root ("" = overview; {team} = your team id)]
 const LEAGUE_LINKS = [
   ["Overview", "fa-flag-checkered", ""],
-  ["Rosters", "fa-users", "/{team}/trade"],
+  ["Rosters", "fa-users", "/{team}/roster"],
   ["Schedule", "fa-calendar-alt", "/schedule"],
   ["Stats", "fa-chart-bar", "/stats"],
   ["Leaderboard", "fa-medal", "/leaderboard"],
@@ -216,64 +215,6 @@ function trackPath() {
     const lid = leagueId();
     const a = document.querySelector('a.league-tab[data-tab-key="myteam"]');
     if (lid && a) { landingPending = false; a.click(); }
-  }
-}
-
-// ---------------- Global Menu dropdown (site links) ----------------
-let lastSignature = "";
-function renderMenu() {
-  const seen = new Set();
-  const links = [...document.querySelectorAll(".pwhl-nav-links a[href], .pwhl-navbar a[href], header a[href], nav a[href]")]
-    .filter((a) => !a.closest("#pf-menu") && !a.closest("#pf-bar") && !a.classList.contains("league-tab"))
-    .filter((a) => {
-      const h = a.getAttribute("href");
-      if (!h || h.startsWith("#") || seen.has(h)) return false;
-      if (a.origin !== location.origin || !/^https?:$/.test(a.protocol)) return false; // same-site web links only (no javascript:/external)
-      seen.add(h);
-      return a.textContent.trim().length > 0;
-    });
-
-  const signature = links.map((a) => a.getAttribute("href") + a.textContent.trim()).join("|") + location.pathname;
-  if (signature === lastSignature) return;
-  lastSignature = signature;
-
-  let menu = document.getElementById("pf-menu");
-  if (!links.length) { if (menu) menu.remove(); return; }
-
-  if (!menu) {
-    menu = document.createElement("div");
-    menu.id = "pf-menu";
-    const btn = document.createElement("button");
-    btn.id = "pf-menu-btn"; btn.type = "button"; btn.textContent = "Menu ▾";
-    const lst = document.createElement("div");
-    lst.id = "pf-menu-list";
-    menu.append(btn, lst);
-    document.body.appendChild(menu);
-    menu.querySelector("#pf-menu-btn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      menu.classList.toggle("open");
-    });
-    document.addEventListener("click", () => menu.classList.remove("open"));
-  }
-
-  const list = menu.querySelector("#pf-menu-list");
-  list.textContent = "";
-  const h = document.createElement("div");
-  h.className = "pf-group";
-  h.textContent = "Site";
-  list.appendChild(h);
-  for (const a of links) {
-    const item = document.createElement("a");
-    item.className = "pf-item";
-    item.textContent = a.textContent.trim();
-    item.href = a.href;
-    if (a.pathname === location.pathname) item.classList.add("active");
-    item.addEventListener("click", (e) => {
-      e.preventDefault();
-      menu.classList.remove("open");
-      a.click();
-    });
-    list.appendChild(item);
   }
 }
 
@@ -455,6 +396,113 @@ function renderTeamStats() {
     paintStats(row, id);
     watchStats(id, () => { if (document.contains(row)) paintStats(row, id); });
   }
+  renderTeamXp();
+}
+
+// ---------------- Team page: expected points on "This week's lineup" ----------------
+// Expected = sum over active (non-bench, non-IR) slots of (avg fantasy points per game this season) x
+// (games that player's team plays this week). Same inputs as the Matchup page's projection.
+function findLineupHeading() {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode()); ) {
+    const el = n.parentElement;
+    if (!el || el.closest("#pf-bar, #pf-sub, #pf-picker")) continue;
+    if (/^\s*this week.s lineup/i.test(n.nodeValue)) return el;
+  }
+  return null;
+}
+
+function renderTeamXp() {
+  let chip = document.getElementById("pf-team-xp");
+  const heading = onRosterPath() && !inTxMode() ? findLineupHeading() : null;
+  if (!heading) { if (chip) chip.remove(); return; }
+  const lid = leagueId();
+  if (!lid) return;
+
+  const schedule = loadSchedule(lid, null);
+  const ids = [];
+  for (const row of document.querySelectorAll("[data-slot-key]")) {
+    if (/^(BN|IR)/i.test(row.getAttribute("data-slot-key") || "")) continue;
+    const h = row.querySelector("[data-kb-handle-player]");
+    const id = h && h.getAttribute("data-kb-handle-player");
+    if (id) ids.push(id);
+  }
+
+  let text, title = "";
+  if (schedule.state === "err") { text = "Expected: \u2014"; title = "Schedule unavailable"; }
+  else if (schedule.state === "loading" || ids.some((id) => !statsCache.has(id))) {
+    text = "Expected: \u2026";
+    for (const id of ids) watchStats(id, renderTeamXp);
+  } else {
+    let total = 0;
+    for (const id of ids) {
+      const s = statsCache.get(id);
+      const t = s && s.team ? schedule.teams.get(normTeam(s.team)) : null;
+      if (s && s.avg != null && t) total += s.avg * t.total;
+    }
+    text = "Expected: " + total.toFixed(1) + " pts";
+    title = "Sum over active slots of (avg pts per game this season) \u00D7 (games this week)";
+  }
+
+  if (!chip) { chip = document.createElement("span"); chip.id = "pf-team-xp"; }
+  if (chip.parentElement !== heading) heading.appendChild(chip);
+  if (chip.textContent !== text) chip.textContent = text;
+  if (chip.title !== title) chip.title = title;
+}
+
+// ---------------- Team page: pick any team's roster ----------------
+const leagueTeams = new Map(); // lid -> {state, teams:[{id,name}]}
+function loadLeagueTeams(lid) {
+  let e = leagueTeams.get(lid);
+  if (e) return e;
+  e = { state: "loading", teams: [] };
+  leagueTeams.set(lid, e);
+  fetch(`${API}/fantasy/leagues/${lid}/teams`, { credentials: "include", headers: { "X-PDub-Client": "web" } })
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    .then((d) => {
+      const arr = Array.isArray(d) ? d : d && Array.isArray(d.data) ? d.data : [];
+      e.teams = arr.filter((t) => t && /^\d{1,12}$/.test(String(t.id))).map((t) => ({ id: String(t.id), name: String(t.name || "Team " + t.id) }));
+      e.state = "ok";
+    })
+    .catch((err) => { e.state = "err"; console.warn("[PdubUI] teams failed:", err);
+      setTimeout(() => leagueTeams.delete(lid), 60000); })
+    .finally(() => { try { renderTeamPicker(); } catch {} });
+  return e;
+}
+
+function renderTeamPicker() {
+  const lid = leagueId();
+  const onTeam = lid && onRosterPath() && !inTxMode();
+  let pick = document.getElementById("pf-picker");
+  const bar = document.getElementById("pf-bar");
+  if (!onTeam || !bar) { if (pick) pick.remove(); return; }
+  const info = loadLeagueTeams(lid);
+  if (info.state !== "ok" || !info.teams.length) { if (pick) pick.remove(); return; }
+
+  const cur = (location.pathname.match(/\/(\d+)\/(?:roster|lineup)\/?$/) || [])[1];
+  const mine = String(myTeamId(lid) || "");
+  const sig = lid + "|" + cur + "|" + mine + "|" + info.teams.length;
+  if (pick && pick.dataset.sig === sig) { if (pick.previousElementSibling !== bar) bar.insertAdjacentElement("afterend", pick); return; }
+  if (!pick) { pick = document.createElement("div"); pick.id = "pf-picker"; }
+  pick.dataset.sig = sig;
+  pick.textContent = "";
+  const label = document.createElement("label");
+  label.textContent = "Roster: ";
+  const sel = document.createElement("select");
+  for (const t of info.teams) {
+    const o = document.createElement("option");
+    o.value = t.id;
+    o.textContent = t.name + (t.id === mine ? " (you)" : "");
+    if (t.id === cur) o.selected = true;
+    sel.appendChild(o);
+  }
+  sel.addEventListener("change", () => {
+    const path = location.pathname.replace(/\/\d+(\/(?:roster|lineup)\/?)$/, "/" + sel.value + "$1");
+    go(path);
+  });
+  label.appendChild(sel);
+  pick.appendChild(label);
+  bar.insertAdjacentElement("afterend", pick);
 }
 
 // ---------------- Matchup page: Expected Points + win-probability bar ----------------
@@ -507,7 +555,7 @@ function loadSchedule(lid, week) {
     })
     .finally(() => {
       entry.at = Date.now(); entry.refreshing = false;
-      try { renderMatchup(); } catch (e) { console.warn("[PdubUI] render after schedule failed:", e); }
+      try { renderMatchup(); renderTeamStats(); } catch (e) { console.warn("[PdubUI] render after schedule failed:", e); }
     });
   return entry;
 
@@ -730,7 +778,7 @@ function renderTransactions() {
 function tick() {
   if (!document.body) return;
   // Each step is isolated so one failing can never take down the others (or the page).
-  for (const step of [trackPath, renderTeamStats, renderTransactions, renderMatchup, renderLeagueBar, renderLeagueSub, renderMenu]) {
+  for (const step of [trackPath, renderTeamStats, renderTransactions, renderMatchup, renderLeagueBar, renderLeagueSub, renderTeamPicker]) {
     try { step(); } catch (e) { console.warn("[PdubUI]", step.name, "failed:", e); }
   }
 }

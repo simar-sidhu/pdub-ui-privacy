@@ -73,36 +73,6 @@ body { background: var(--dark-purple) !important; }
 }
 .pf-tab-disabled { opacity: .35; cursor: not-allowed; pointer-events: none; }
 
-/* ---- Dropdown menu ---- */
-#pf-menu {
-  position: fixed; top: 54px; right: 14px; z-index: 2147483647;
-  font-family: Manrope, system-ui, sans-serif;
-}
-#pf-menu-btn {
-  background: #14b8a6; color: #04201c; border: 0; cursor: pointer;
-  padding: 8px 14px; font-weight: 800; font-size: 0.85rem;
-  border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.45);
-}
-#pf-menu-btn:hover { background: #2dd4bf; }
-#pf-menu-list {
-  display: none; position: absolute; right: 0; top: calc(100% + 6px);
-  min-width: 230px; max-height: 75vh; overflow-y: auto;
-  background: #131b20; border: 1px solid rgba(255,255,255,.1);
-  border-radius: 12px; padding: 6px; box-shadow: 0 8px 28px rgba(0,0,0,.6);
-}
-#pf-menu.open #pf-menu-list { display: block; }
-.pf-group {
-  padding: 8px 10px 4px; font-size: 0.68rem; letter-spacing: .08em;
-  text-transform: uppercase; color: rgba(255,255,255,.5);
-}
-.pf-item {
-  display: block; padding: 8px 10px; border-radius: 7px; cursor: pointer;
-  color: #e6eef0 !important; text-decoration: none !important; font-size: 0.88rem;
-}
-.pf-item:hover { background: rgba(255,255,255,.07); color: #5eead4 !important; }
-.pf-item.active { color: #2dd4bf !important; font-weight: 700; }
-
-
 /* ---- Chip row ("Private, 26-27, Draft League, ...") removed on all pages ---- */
 .pwhl-league-chips,
 .pdub-chip-strip { display: none !important; }
@@ -206,7 +176,6 @@ html.pf-frame .lnav-stack,
 html.pf-frame .pwhl-league-chips,
 html.pf-frame .pdub-chip-strip,
 html.pf-frame footer,
-html.pf-frame #pf-menu,
 html.pf-frame #pf-bar { display: none !important; }
 
 /* ---- Sitewide leftovers the variables don't reach (hardcoded purples in the site CSS) ---- */
@@ -242,3 +211,11 @@ html, body, #root { background-color: #0a0f12; }
   border: 1px solid rgba(255,255,255,.12); transition: color .15s, background .15s, border-color .15s; }
 .pf-subtab:hover { color: #fff !important; background: rgba(255,255,255,.06); }
 .pf-subtab.active { color: #04201c !important; background: #5eead4; border-color: #5eead4; }
+
+/* ---- Team page: expected points + roster picker ---- */
+#pf-team-xp { margin-left: 10px; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 800;
+  color: #04201c; background: #5eead4; white-space: nowrap; cursor: help; }
+#pf-picker { display: flex; justify-content: center; padding: 8px 12px 0; font-family: Manrope, system-ui, sans-serif; }
+#pf-picker label { font-size: .8rem; font-weight: 700; color: rgba(255,255,255,.65); }
+#pf-picker select { margin-left: 6px; padding: 6px 10px; border-radius: 10px; font: inherit; font-weight: 700;
+  color: #e6eef0; background: #131b20; border: 1px solid rgba(255,255,255,.15); cursor: pointer; }
