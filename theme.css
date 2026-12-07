@@ -105,7 +105,6 @@ html.pf-page-team [data-testid="player-list-card"] { display: none !important; }
 /* Center the lineup column on wide screens */
 html.pf-page-team [data-slot-key] { max-width: 980px; margin-left: auto; margin-right: auto; }
 
-/* Bench projection chips use the same style */
 /* Season stats chip beside each player */
 html.pf-page-team [data-slot-key] [data-testid="lineup-player-name-cell"] { flex-wrap: wrap; align-items: center; }
 .pf-stats {
@@ -117,12 +116,7 @@ html.pf-page-team [data-slot-key] [data-testid="lineup-player-name-cell"] { flex
 
 
 /* ---- Matchup: expected points + win bar ---- */
-/* Projected value replaces the 0.0 (original stays in the DOM, hidden) */
-.matchup-cell[data-pf-proj] [data-testid="matchup-points"] { display: none !important; }
-.pf-xp {
-  font-weight: 700; font-style: italic; color: rgba(255,255,255,.65);
-  font-variant-numeric: tabular-nums; cursor: help;
-}
+/* Per-player and per-team expected points are the site's own and are left as the site draws them. */
 
 #pf-winbar {
   margin: 12px 0; padding: 14px 18px; border-radius: 14px;

@@ -400,8 +400,8 @@ function renderTeamStats() {
 }
 
 // ---------------- Team page: expected points on "This week's lineup" ----------------
-// Expected = sum over active (non-bench, non-IR) slots of (avg fantasy points per game this season) x
-// (games that player's team plays this week). Same inputs as the Matchup page's projection.
+// Expected points are the site's own: its "week-projection-total" figure under the lineup. We only copy that
+// number into our heading chip (no calculation of our own).
 function findLineupHeading() {
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode()); ) {
@@ -412,38 +412,20 @@ function findLineupHeading() {
   return null;
 }
 
+// First number in an element's text ("Proj 12.3", "45.6 Fantasy Points"), or null.
+function siteNumber(el) {
+  const m = el && el.textContent ? el.textContent.replace(/,/g, "").match(/-?\d+(?:\.\d+)?/) : null;
+  return m ? parseFloat(m[0]) : null;
+}
+
 function renderTeamXp() {
   let chip = document.getElementById("pf-team-xp");
   const heading = onRosterPath() && !inTxMode() ? findLineupHeading() : null;
-  if (!heading) { if (chip) chip.remove(); return; }
-  const lid = leagueId();
-  if (!lid) return;
+  const total = heading ? siteNumber(document.querySelector('[data-testid="week-projection-total"] strong')) : null;
+  if (!heading || total === null) { if (chip) chip.remove(); return; }
 
-  const schedule = loadSchedule(lid, null);
-  const ids = [];
-  for (const row of document.querySelectorAll("[data-slot-key]")) {
-    if (/^(BN|IR)/i.test(row.getAttribute("data-slot-key") || "")) continue;
-    const h = row.querySelector("[data-kb-handle-player]");
-    const id = h && h.getAttribute("data-kb-handle-player");
-    if (id) ids.push(id);
-  }
-
-  let text, title = "";
-  if (schedule.state === "err") { text = "Expected: \u2014"; title = "Schedule unavailable"; }
-  else if (schedule.state === "loading" || ids.some((id) => !statsCache.has(id))) {
-    text = "Expected: \u2026";
-    for (const id of ids) watchStats(id, renderTeamXp);
-  } else {
-    let total = 0;
-    for (const id of ids) {
-      const s = statsCache.get(id);
-      const t = s && s.team ? schedule.teams.get(normTeam(s.team)) : null;
-      if (s && s.avg != null && t) total += s.avg * t.total;
-    }
-    text = "Expected: " + total.toFixed(1) + " pts";
-    title = "Sum over active slots of (avg pts per game this season) \u00D7 (games this week)";
-  }
-
+  const text = "Expected: " + total.toFixed(1) + " pts";
+  const title = "Expected fantasy points for this week's lineup, as calculated by PdubFantasy";
   if (!chip) { chip = document.createElement("span"); chip.id = "pf-team-xp"; }
   if (chip.parentElement !== heading) heading.appendChild(chip);
   if (chip.textContent !== text) chip.textContent = text;
@@ -506,9 +488,9 @@ function renderTeamPicker() {
 }
 
 // ---------------- Matchup page: Expected Points + win-probability bar ----------------
-// Per player: expected = (avg fantasy points per game, this season) x (games their team plays that week,
-// read from the game-day chips the site already renders under each player). Summed over each active lineup.
-// Applied only when the week has no points yet (future weeks); otherwise real points are used.
+// Expected points are the site's own: each player's projection is shown by the site under their score, and each
+// team's projected total (points so far + projection for games left) is read from the site's matchup header.
+// We calculate no expected points ourselves; the win bar below only reads the site's team totals.
 function cellPlayerId(cell) {
   const a = cell.querySelector('a.matchup-player[href*="/player/"]');
   const m = a && a.getAttribute("href").match(/\/player\/(\d+)/);
@@ -644,12 +626,12 @@ function renderMatchup() {
     if (x.id && !statsCache.has(x.id)) { if (!x.bench) pending = true; watchStats(x.id, renderMatchup); }
   }
 
-  // Per side: points already scored + projection for games still to play, plus the variance of that projection.
-  const side = { me: { scored: 0, proj: 0, v: 0 }, opp: { scored: 0, proj: 0, v: 0 } };
+  // Per side: points already scored, plus the spread of what is still to come (used for the win odds).
+  const side = { me: { scored: 0, v: 0 }, opp: { scored: 0, v: 0 } };
   for (const x of info) {
+    if (x.bench) continue;
     const s = x.id ? statsCache.get(x.id) : null;
-    if (!x.bench) side[x.side].scored += x.pts;
-
+    side[x.side].scored += x.pts;
     let remaining = 0;
     if (ready && s && s.team) {
       const key = normTeam(s.team);
@@ -660,35 +642,24 @@ function renderMatchup() {
       }
       remaining = t ? t.remaining : 0;
     }
-    const avg = s && s.avg != null ? s.avg : 0;
     const sd = s && Number.isFinite(s.sd) ? Math.max(s.sd, MIN_SD) : DEFAULT_SD;
-    const proj = avg * remaining;
-    if (!x.bench) {
-      side[x.side].proj += proj;
-      side[x.side].v += remaining * sd * sd;
-    }
-
-    // Cell: replace a 0.0 with the projection only for players who still have games to play.
-    const pointsEl = x.c.querySelector('[data-testid="matchup-points"]');
-    let chip = x.c.querySelector(".pf-xp");
-    if (ready && !pending && pointsEl && x.pts === 0 && remaining > 0) {
-      const txt = s && s.avg != null ? "~" + proj.toFixed(1) : "\u2014";
-      if (!chip) { chip = document.createElement("span"); chip.className = "pf-xp"; pointsEl.insertAdjacentElement("afterend", chip); }
-      if (chip.textContent !== txt) chip.textContent = txt;
-      chip.title = s && s.avg != null
-        ? `Expected${x.bench ? " (bench, not in win %)" : ""}: ${avg.toFixed(2)} avg \u00D7 ${remaining} game${remaining === 1 ? "" : "s"} left`
-        : "No stats to project from";
-      x.c.setAttribute("data-pf-proj", "1");
-    } else {
-      if (chip) chip.remove();
-      x.c.removeAttribute("data-pf-proj");
-    }
+    side[x.side].v += remaining * sd * sd;
   }
+  // Expected final score per side = the site's own projected total. If the site shows none (e.g. the week is
+  // over), the points scored are the final score.
+  const siteTotal = (k) => siteNumber(document.querySelector(`[data-testid="matchup-proj-${k}"]`));
+  const siteMe = siteTotal("me");
+  const siteOpp = siteTotal("opp") ?? siteTotal("other");
+  const mean = {
+    me: Math.max(siteMe ?? 0, side.me.scored),
+    opp: Math.max(siteOpp ?? 0, side.opp.scored),
+  };
+  side.me.proj = mean.me - side.me.scored;
+  side.opp.proj = mean.opp - side.opp.scored;
 
   // ---- win probability ----
-  // Expected final score = scored + projected. Remaining points are treated as normally distributed, so
+  // Remaining points are treated as normally distributed around the site's expected final scores, so
   //   P(you win) = Phi( (expected_you - expected_opp) / sqrt(var_you + var_opp) ).
-  const mean = { me: side.me.scored + side.me.proj, opp: side.opp.scored + side.opp.proj };
   const variance = side.me.v + side.opp.v;
   const diff = mean.me - mean.opp;
   const pMe = variance < 1e-9 ? (diff > 0 ? 1 : diff < 0 ? 0 : 0.5) : normCdf(diff / Math.sqrt(variance));
