@@ -1,7 +1,7 @@
 ﻿{
-  "manifest_version": 3,
+  "manifest_version": 4,
   "name": "[UNOFFICIAL] Jason PDubFantasy UI",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Restyles the PdubFantasy frontend. Runs only on pdubfantasy.com, contacts only pdub's API. Created through Claude Code.",
   "minimum_chrome_version": "110",
   "permissions": [],
