@@ -210,6 +210,12 @@ html, body, #root { background-color: #0a0f12; }
 #pf-team-xp { margin-left: 10px; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 800;
   color: #04201c; background: #5eead4; white-space: nowrap; cursor: help; }
 #pf-picker { display: flex; justify-content: center; padding: 8px 12px 0; font-family: Manrope, system-ui, sans-serif; }
+#pf-others { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 8px 12px 0; font-family: Manrope, system-ui, sans-serif; }
+#pf-others .pf-others-btn { padding: 6px 14px; border-radius: 10px; font: inherit; font-size: .8rem; font-weight: 700;
+  color: #e6eef0; background: #131b20; border: 1px solid rgba(255,255,255,.15); cursor: pointer; }
+#pf-others .pf-others-btn:disabled { opacity: .5; cursor: not-allowed; }
+#pf-others select { padding: 6px 10px; border-radius: 10px; font: inherit; font-weight: 700;
+  color: #e6eef0; background: #131b20; border: 1px solid rgba(255,255,255,.15); cursor: pointer; }
 #pf-picker label { font-size: .8rem; font-weight: 700; color: rgba(255,255,255,.65); }
 #pf-picker select { margin-left: 6px; padding: 6px 10px; border-radius: 10px; font: inherit; font-weight: 700;
   color: #e6eef0; background: #131b20; border: 1px solid rgba(255,255,255,.15); cursor: pointer; }

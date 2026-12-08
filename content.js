@@ -695,6 +695,54 @@ function renderMatchup() {
     </div>`;
 }
 
+// ---------------- Matchup page: "Other matchups" (view leaguemates' matchups of the week) ----------------
+// UI is in place (button + team list from the league's team list). What is NOT known yet is how the site
+// loads another team's matchup. Fill in otherMatchupPath() once that is confirmed (see the Network tab on
+// the matchup page). It returns a same-origin path for the given team, or null while unknown.
+function otherMatchupPath(lid, teamId) {
+  return null; // TODO: e.g. `/fantasy/leagues/${lid}/matchup?team=${teamId}` if the site supports it
+}
+
+function renderOtherMatchups() {
+  const lid = leagueId();
+  const on = !!lid && /\/matchup\/?$/.test(location.pathname);
+  let box = document.getElementById("pf-others");
+  const bar = document.getElementById("pf-bar");
+  if (!on || !bar) { if (box) box.remove(); return; }
+  const info = loadLeagueTeams(lid);
+  if (info.state !== "ok" || !info.teams.length) { if (box) box.remove(); return; }
+
+  const mine = String(myTeamId(lid) || "");
+  const sig = lid + "|" + mine + "|" + info.teams.length + "|" + location.search;
+  if (box && box.dataset.sig === sig) { if (box.previousElementSibling !== bar) bar.insertAdjacentElement("afterend", box); return; }
+  if (!box) { box = document.createElement("div"); box.id = "pf-others"; }
+  box.dataset.sig = sig;
+  box.textContent = "";
+
+  const probe = otherMatchupPath(lid, info.teams[0].id);
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "pf-others-btn";
+  btn.textContent = "Other matchups";
+  if (!probe) { btn.disabled = true; btn.title = "Coming soon"; }
+  const sel = document.createElement("select");
+  sel.hidden = true;
+  for (const t of info.teams) {
+    if (String(t.id) === mine) continue;
+    const o = document.createElement("option");
+    o.value = t.id;
+    o.textContent = t.name;
+    sel.appendChild(o);
+  }
+  btn.addEventListener("click", () => { sel.hidden = !sel.hidden; });
+  sel.addEventListener("change", () => {
+    const path = otherMatchupPath(lid, sel.value);
+    if (path) go(path);
+  });
+  box.append(btn, sel);
+  bar.insertAdjacentElement("afterend", box);
+}
+
 // ---------------- Transactions page: Free Agents (site's own card) + the site's own Trade page ----------------
 // Both halves are the original site's UI: the Free Agents card is the one from the roster page, and the
 // trade side is the site's real trade page (/fantasy/leagues/<id>/<team>/trade) shown in a frame, so
@@ -749,7 +797,7 @@ function renderTransactions() {
 function tick() {
   if (!document.body) return;
   // Each step is isolated so one failing can never take down the others (or the page).
-  for (const step of [trackPath, renderTeamStats, renderTransactions, renderMatchup, renderLeagueBar, renderLeagueSub, renderTeamPicker]) {
+  for (const step of [trackPath, renderTeamStats, renderTransactions, renderMatchup, renderLeagueBar, renderLeagueSub, renderTeamPicker, renderOtherMatchups]) {
     try { step(); } catch (e) { console.warn("[PdubUI]", step.name, "failed:", e); }
   }
 }
